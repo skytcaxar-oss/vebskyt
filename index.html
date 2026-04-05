@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Веб-менеджер общения | Чат + Профиль</title>
+    <!-- Используем простой, но современный CSS (без внешних зависимостей, но с адаптивом) -->
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* главный контейнер-карточка */
+        .app-container {
+            max-width: 1300px;
+            width: 100%;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.15);
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+
+        /* шапка */
+        .header {
+            background: #ffffffdd;
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid #e2e8f0;
+            padding: 16px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .logo {
+            font-weight: 700;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: #f8fafc;
+            padding: 6px 16px 6px 12px;
+            border-radius: 60px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .avatar-small {
+            width: 40px;
+            height: 40px;
+            border-radius: 100%;
+            object-fit: cover;
+            background: #cbd5e1;
+            border: 2px solid white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .avatar-placeholder {
+            width: 40px;
+            height: 40px;
+            border-radius: 100%;
+            background: #cbd5e1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+        }
+
+        .display-name {
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .btn-logout {
+            background: none;
+            border: none;
+            color: #dc2626;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 30px;
+            transition: 0.2s;
+        }
+
+        .btn-logout:hover {
+            background: #fee2e2;
+        }
+
+        /* основной layout: 2 колонки */
+        .main-grid {
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        .profile-sidebar {
+            width: 300px;
+            background: #fefefe;
+            border-right: 1px solid #e2e8f0;
+            padding: 24px 20px;
+        }
+
+        .chat-area {
+            flex: 1;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            min-height: 550px;
+        }
+
+        /* сообщения */
+        .messages-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            background: #fafcff;
+        }
+
+        .message-card {
+            background: white;
+            border-radius: 24px;
+            padding: 14px 18px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            border: 1px solid #eef2ff;
+            transition: 0.1s;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .msg-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #cbd5e1;
+        }
+
+        .msg-author {
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .msg-time {
+            font-size: 0.7rem;
+            color: #64748b;
+            margin-left: auto;
+        }
+
+        .msg-text {
+            color: #0f172a;
+            font-size: 0.95rem;
+            line-height: 1.45;
+            margin-bottom: 12px;
+            word-break: break-word;
+        }
+
+        .msg-image {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 18px;
+            margin-top: 8px;
+            border: 1px solid #e2e8f0;
+            object-fit: contain;
+            background: #f1f5f9;
+            cursor: pointer;
+        }
+
+        /* форма отправки */
+        .message-form {
+            padding: 18px 24px;
+            border-top: 1px solid #e2e8f0;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .msg-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .msg-input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px #bfdbfe;
+        }
+
+        .file-label {
+            background: #f1f5f9;
+            padding: 10px 16px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid #cbd5e1;
+        }
+
+        .send-btn {
+            background: #2563eb;
+            border: none;
+            color: white;
+            padding: 0 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .send-btn:hover {
+            background: #1d4ed8;
+        }
+
+        /* профиль */
+        .profile-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 16px;
+        }
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #cbd5e1;
+            border: 3px solid white;
+            box-shadow: 0 8px 14px rgba(0,0,0,0.1);
+        }
+
+        .profile-name {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .profile-login {
+            color: #475569;
+            font-size: 0.9rem;
+        }
+
+        .edit-btn {
+            background: #eef2ff;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        /* модалка редактирования */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            max-width: 400px;
+            width: 90%;
+            border-radius: 32px;
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .modal-content input {
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 28px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        /* форма входа/регистрации */
+        .auth-container {
+            padding: 40px 28px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 550px;
+        }
+
+        .auth-card {
+            max-width: 420px;
+            width: 100%;
+            background: white;
+            border-radius: 40px;
+            padding: 32px 24px;
+            box-shadow: 0 20px 30px -12px rgba(0,0,0,0.1);
+        }
+
+        .toggle-buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            padding: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 2px solid #cbd5e1;
+        }
+
+        .toggle-btn.active {
+            border-bottom-color: #2563eb;
+            color: #2563eb;
+        }
+
+        .auth-input {
+            width: 100%;
+            margin-bottom: 16px;
+            padding: 12px 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 40px;
+        }
+
+        .auth-btn {
+            width: 100%;
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 40px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .error-text {
+            color: #dc2626;
+            font-size: 0.8rem;
+            margin-top: 8px;
+        }
+
+        hr {
+            margin: 12px 0;
+        }
+
+        @media (max-width: 720px) {
+            .main-grid {
+                flex-direction: column;
+            }
+            .profile-sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #e2e8f0;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container" id="appRoot">
+    <!-- динамическая отрисовка через JS -->
+</div>
+
+<script>
+    // ---------- Хранилище ----------
+    const STORAGE_USERS = "chat_users";
+    const STORAGE_MESSAGES = "chat_messages";
+    const STORAGE_SESSION = "chat_session";
+
+    // Инициализация по умолчанию (если пусто)
+    function initStorage() {
+        if (!localStorage.getItem(STORAGE_USERS)) {
+            // демо-пользователь для теста
+            const defaultUsers = [
+                { login: "demo", password: "123", displayName: "Демо Пользователь", avatarUrl: "https://i.pravatar.cc/150?img=7" }
+            ];
+            localStorage.setItem(STORAGE_USERS, JSON.stringify(defaultUsers));
+        }
+        if (!localStorage.getItem(STORAGE_MESSAGES)) {
+            localStorage.setItem(STORAGE_MESSAGES, JSON.stringify([]));
+        }
+    }
+
+    // Получить текущего пользователя
+    function getCurrentUser() {
+        const session = localStorage.getItem(STORAGE_SESSION);
+        if (!session) return null;
+        try {
+            const users = JSON.parse(localStorage.getItem(STORAGE_USERS));
+            const sessionData = JSON.parse(session);
+            const found = users.find(u => u.login === sessionData.login);
+            return found ? { ...found } : null;
+        } catch(e) { return null; }
+    }
+
+    function setCurrentUser(user) {
+        if (user) {
+            localStorage.setItem(STORAGE_SESSION, JSON.stringify({ login: user.login }));
+        } else {
+            localStorage.removeItem(STORAGE_SESSION);
+        }
+    }
+
+    // получить всех пользователей
+    function getUsers() {
+        return JSON.parse(localStorage.getItem(STORAGE_USERS)) || [];
+    }
+
+    function saveUsers(users) {
+        localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+    }
+
+    function getMessages() {
+        return JSON.parse(localStorage.getItem(STORAGE_MESSAGES)) || [];
+    }
+
+    function saveMessages(messages) {
+        localStorage.setItem(STORAGE_MESSAGES, JSON.stringify(messages));
+    }
+
+    // вспомогательные функции
+    function addMessage(text, imageBase64, authorUser) {
+        if (!text.trim() && !imageBase64) return false;
+        const messages = getMessages();
+        const newMsg = {
+            id: Date.now() + Math.random(),
+            text: text.trim() || "",
+            image: imageBase64 || null,
+            authorLogin: authorUser.login,
+            authorName: authorUser.displayName || authorUser.login,
+            authorAvatar: authorUser.avatarUrl || "",
+            timestamp: new Date().toISOString()
+        };
+        messages.push(newMsg);
+        saveMessages(messages);
+        return true;
+    }
+
+    function updateUserProfile(login, newDisplayName, newAvatarUrl, newPassword) {
+        let users = getUsers();
+        const index = users.findIndex(u => u.login === login);
+        if (index === -1) return false;
+        if (newDisplayName && newDisplayName.trim()) users[index].displayName = newDisplayName.trim();
+        if (newAvatarUrl && newAvatarUrl.trim()) users[index].avatarUrl = newAvatarUrl.trim();
+        if (newPassword && newPassword.trim().length >= 3) users[index].password = newPassword.trim();
+        saveUsers(users);
+        // если текущий пользователь онлайн — обновить сессию (не меняем логин)
+        const curr = getCurrentUser();
+        if (curr && curr.login === login) {
+            // сохраняем сессию без изменений, но при перерисовке подтянется новый объект
+        }
+        return true;
+    }
+
+    // регистрация
+    function registerUser(login, password, displayName, avatarUrl) {
+        const users = getUsers();
+        if (users.find(u => u.login === login)) return { success: false, error: "Логин уже существует" };
+        if (!login.trim() || !password.trim() || password.length < 3) return { success: false, error: "Пароль минимум 3 символа" };
+        const newUser = {
+            login: login.trim(),
+            password: password.trim(),
+            displayName: displayName.trim() || login.trim(),
+            avatarUrl: avatarUrl.trim() || ""
+        };
+        users.push(newUser);
+        saveUsers(users);
+        return { success: true };
+    }
+
+    function loginUser(login, password) {
+        const users = getUsers();
+        const user = users.find(u => u.login === login && u.password === password);
+        if (user) {
+            setCurrentUser(user);
+            return { success: true };
+        }
+        return { success: false, error: "Неверный логин или пароль" };
+    }
+
+    function logout() {
+        localStorage.removeItem(STORAGE_SESSION);
+        renderApp();
+    }
+
+    // ------ Обработка больших изображений (>1MB) и конвертация в base64 -----
+    function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            if (file.size > 1024 * 1024) {
+                reject(new Error("Изображение слишком большое (>1MB)"));
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error("Ошибка чтения файла"));
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // ------ Отрисовка всего приложения (единый рендер) ------
+    function renderApp() {
+        const root = document.getElementById("appRoot");
+        const user = getCurrentUser();
+
+        if (!user) {
+            // Форма входа / регистрации
+            root.innerHTML = renderAuthScreen();
+            attachAuthEvents();
+        } else {
+            // Основной интерфейс: профиль + чат
+            root.innerHTML = renderMainScreen(user);
+            attachMainEvents(user);
+        }
+    }
+
+    function renderAuthScreen() {
+        return `
+            <div class="auth-container">
+                <div class="auth-card">
+                    <div class="toggle-buttons">
+                        <button class="toggle-btn active" data-form="login">Вход</button>
+                        <button class="toggle-btn" data-form="register">Регистрация</button>
+                    </div>
+                    <div id="auth-form-container">
+                        <!-- форма входа по умолчанию -->
+                        <div id="login-form">
+                            <input type="text" id="login-username" class="auth-input" placeholder="Логин" autocomplete="off">
+                            <input type="password" id="login-password" class="auth-input" placeholder="Пароль">
+                            <div id="login-error" class="error-text"></div>
+                            <button id="do-login" class="auth-btn">Войти</button>
+                        </div>
+                        <div id="register-form" style="display:none;">
+                            <input type="text" id="reg-login" class="auth-input" placeholder="Логин">
+                            <input type="password" id="reg-password" class="auth-input" placeholder="Пароль (мин 3 символа)">
+                            <input type="text" id="reg-displayname" class="auth-input" placeholder="Отображаемое имя (опционально)">
+                            <input type="text" id="reg-avatar" class="auth-input" placeholder="URL аватара (или эмодзи-ссылку)">
+                            <div id="reg-error" class="error-text"></div>
+                            <button id="do-register" class="auth-btn">Зарегистрироваться</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderMainScreen(user) {
+        const messages = getMessages();
+        const messagesHtml = messages.map(msg => {
+            const avatarSrc = msg.authorAvatar && msg.authorAvatar.trim() !== "" ? msg.authorAvatar : "";
+            const timeStr = new Date(msg.timestamp).toLocaleString();
+            return `
+                <div class="message-card">
+                    <div class="message-header">
+                        ${avatarSrc ? `<img class="msg-avatar" src="${escapeHtml(avatarSrc)}" alt="avatar" onerror="this.src='';">` : `<div class="msg-avatar avatar-placeholder">📷</div>`}
+                        <span class="msg-author">${escapeHtml(msg.authorName)}</span>
+                        <span class="msg-time">${escapeHtml(timeStr)}</span>
+                    </div>
+                    <div class="msg-text">${escapeHtml(msg.text).replace(/\n/g, '<br>') || "<i>без текста</i>"}</div>
+                    ${msg.image ? `<img class="msg-image" src="${escapeHtml(msg.image)}" alt="image-preview" loading="lazy">` : ""}
+                </div>
+            `;
+        }).join("");
+
+        const userAvatar = user.avatarUrl && user.avatarUrl.trim() !== "" ? user.avatarUrl : "";
+        return `
+            <div class="header">
+                <div class="logo">✨ Веб-менеджер</div>
+                <div class="user-info">
+                    ${userAvatar ? `<img class="avatar-small" src="${escapeHtml(userAvatar)}" alt="avatar">` : `<div class="avatar-small avatar-placeholder">👤</div>`}
+                    <span class="display-name">${escapeHtml(user.displayName || user.login)}</span>
+                    <button class="btn-logout" id="logoutBtn">Выйти</button>
+                </div>
+            </div>
+            <div class="main-grid">
+                <div class="profile-sidebar">
+                    <div class="profile-card">
+                        ${userAvatar ? `<img class="profile-avatar" src="${escapeHtml(userAvatar)}" alt="avatar">` : `<div class="profile-avatar avatar-placeholder" style="font-size:3rem;">👤</div>`}
+                        <div class="profile-name">${escapeHtml(user.displayName || user.login)}</div>
+                        <div class="profile-login">@${escapeHtml(user.login)}</div>
+                        <button class="edit-btn" id="editProfileBtn">✏️ Редактировать профиль</button>
+                    </div>
+                </div>
+                <div class="chat-area">
+                    <div class="messages-list" id="messagesList">
+                        ${messagesHtml || "<div style='text-align:center; color:gray;'>Нет сообщений. Напишите что-нибудь!</div>"}
+                    </div>
+                    <div class="message-form">
+                        <div class="input-row">
+                            <input type="text" id="messageText" class="msg-input" placeholder="Ваше сообщение..." autocomplete="off">
+                            <label class="file-label">
+                                📎 Изображение
+                                <input type="file" id="imageInput" accept="image/*" style="display:none;">
+                            </label>
+                            <button id="sendMsgBtn" class="send-btn">Отправить</button>
+                        </div>
+                        <div id="uploadPreview" style="font-size:0.75rem; color:#3b82f6;"></div>
+                    </div>
+                </div>
+            </div>
+            <!-- Модалка редактирования профиля -->
+            <div id="editModal" class="modal">
+                <div class="modal-content">
+                    <h3>Редактирование профиля</h3>
+                    <input type="text" id="editDisplayName" placeholder="Отображаемое имя" value="${escapeHtml(user.displayName || '')}">
+                    <input type="text" id="editAvatarUrl" placeholder="URL аватара (или эмодзи)" value="${escapeHtml(user.avatarUrl || '')}">
+                    <input type="password" id="editPassword" placeholder="Новый пароль (оставьте пустым, если не менять)">
+                    <input type="password" id="editPasswordConfirm" placeholder="Подтвердите пароль">
+                    <div class="modal-buttons">
+                        <button id="closeModalBtn" style="background:#e2e8f0;">Отмена</button>
+                        <button id="saveProfileBtn" style="background:#2563eb; color:white;">Сохранить</button>
+                    </div>
+                    <div id="modalError" class="error-text"></div>
+                </div>
+            </div>
+        `;
+    }
+
+    function attachAuthEvents() {
+        const toggleBtns = document.querySelectorAll(".toggle-btn");
+        const loginFormDiv = document.getElementById("login-form");
+        const registerFormDiv = document.getElementById("register-form");
+
+        if (toggleBtns.length) {
+            toggleBtns.forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    const formType = btn.getAttribute("data-form");
+                    toggleBtns.forEach(b => b.classList.remove("active"));
+                    btn.classList.add("active");
+                    if (formType === "login") {
+                        loginFormDiv.style.display = "block";
+                        registerFormDiv.style.display = "none";
+                    } else {
+                        loginFormDiv.style.display = "none";
+                        registerFormDiv.style.display = "block";
+                    }
+                });
+            });
+        }
+
+        // Логин
+        const loginBtn = document.getElementById("do-login");
+        if (loginBtn) {
+            loginBtn.onclick = () => {
+                const username = document.getElementById("login-username").value.trim();
+                const password = document.getElementById("login-password").value.trim();
+                const res = loginUser(username, password);
+                if (res.success) {
+                    renderApp();
+                } else {
+                    const errDiv = document.getElementById("login-error");
+                    if (errDiv) errDiv.innerText = res.error || "Ошибка входа";
+                }
+            };
+        }
+
+        // Регистрация
+        const regBtn = document.getElementById("do-register");
+        if (regBtn) {
+            regBtn.onclick = () => {
+                const login = document.getElementById("reg-login").value.trim();
+                const pass = document.getElementById("reg-password").value.trim();
+                const display = document.getElementById("reg-displayname").value.trim();
+                const avatar = document.getElementById("reg-avatar").value.trim();
+                if (!login || !pass) {
+                    document.getElementById("reg-error").innerText = "Заполните логин и пароль";
+                    return;
+                }
+                const res = registerUser(login, pass, display, avatar);
+                if (res.success) {
+                    // автоматически залогиним после регистрации
+                    loginUser(login, pass);
+                    renderApp();
+                } else {
+                    document.getElementById("reg-error").innerText = res.error;
+                }
+            };
+        }
+    }
+
+    function attachMainEvents(user) {
+        // Отправка сообщений
+        const sendBtn = document.getElementById("sendMsgBtn");
+        const msgInput = document.getElementById("messageText");
+        const imageInput = document.getElementById("imageInput");
+        const previewDiv = document.getElementById("uploadPreview");
+        let pendingImage = null;
+
+        if (imageInput) {
+            imageInput.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) { pendingImage = null; previewDiv.innerText = ""; return; }
+                try {
+                    const base64 = await fileToBase64(file);
+                    pendingImage = base64;
+                    previewDiv.innerText = `✅ Изображение загружено (${(file.size/1024).toFixed(1)} KB)`;
+                } catch(err) {
+                    previewDiv.innerText = `⚠️ ${err.message}`;
+                    pendingImage = null;
+                    imageInput.value = "";
+                }
+            };
+        }
+
+        async function sendMessage() {
+            const text = msgInput.value.trim();
+            if (!text && !pendingImage) {
+                alert("Напишите текст или прикрепите изображение");
+                return;
+            }
+            const success = addMessage(text, pendingImage, user);
+            if (success) {
+                msgInput.value = "";
+                if (imageInput) imageInput.value = "";
+                pendingImage = null;
+                if (previewDiv) previewDiv.innerText = "";
+                renderApp(); // обновляем ленту
+            } else {
+                alert("Не удалось отправить сообщение");
+            }
+        }
+
+        if (sendBtn) sendBtn.onclick = sendMessage;
+        if (msgInput) msgInput.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMessage(); });
+
+        // Выход
+        const logoutBtn = document.getElementById("logoutBtn");
+        if (logoutBtn) logoutBtn.onclick = () => { logout(); };
+
+        // Редактирование профиля
+        const editBtn = document.getElementById("editProfileBtn");
+        const modal = document.getElementById("editModal");
+        const closeModal = document.getElementById("closeModalBtn");
+        const saveProfile = document.getElementById("saveProfileBtn");
+        const modalError = document.getElementById("modalError");
+
+        if (editBtn) {
+            editBtn.onclick = () => {
+                modal.style.display = "flex";
+                const currentUser = getCurrentUser();
+                if (currentUser) {
+                    document.getElementById("editDisplayName").value = currentUser.displayName || "";
+                    document.getElementById("editAvatarUrl").value = currentUser.avatarUrl || "";
+                    document.getElementById("editPassword").value = "";
+                    document.getElementById("editPasswordConfirm").value = "";
+                    if(modalError) modalError.innerText = "";
+                }
+            };
+        }
+        if (closeModal) closeModal.onclick = () => { modal.style.display = "none"; };
+        if (saveProfile) {
+            saveProfile.onclick = () => {
+                const newName = document.getElementById("editDisplayName").value.trim();
+                const newAvatar = document.getElementById("editAvatarUrl").value.trim();
+                const newPass = document.getElementById("editPassword").value.trim();
+                const confirmPass = document.getElementById("editPasswordConfirm").value.trim();
+                if (newPass !== confirmPass) {
+                    if(modalError) modalError.innerText = "Пароли не совпадают";
+                    return;
+                }
+                const current = getCurrentUser();
+                if (!current) return;
+                const ok = updateUserProfile(current.login, newName, newAvatar, newPass);
+                if (ok) {
+                    modal.style.display = "none";
+                    renderApp(); // обновляем UI
+                } else {
+                    if(modalError) modalError.innerText = "Ошибка обновления";
+                }
+            };
+        }
+
+        // закрытие модалки кликом вне
+        window.onclick = (e) => { if (e.target === modal) modal.style.display = "none"; };
+    }
+
+    function escapeHtml(str) {
+        if (!str) return "";
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    // запуск приложения
+    initStorage();
+    renderApp();
+</script>
+</body>
+</html>
